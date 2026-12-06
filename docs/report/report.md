@@ -246,8 +246,8 @@ generation at a time, and why M9 keeps the hosted fallback.
 - **Format.** Fine-tuning fixed the format: valid JSON and real evidence ids went to 100%. The base model invented
   ids such as `a01812111feb` or returned no JSON in 30% of cases.
 - **Agreement.** Mean absolute error fell from 1.57 to 1.15 points. The fine-tuned 1.5B model agreed with the
-  human labels better than the 27B hosted model (1.98), which often scored 0 on uncertain evidence or cited
-  shortened ids.
+  human labels better than the 27B hosted model (1.98), which scored above the human label in 33 of 60
+  cases (below in 5) and cited 17 shortened ids that the evidence check has to repair.
 
 **Where fine-tuning did not help.**
 
