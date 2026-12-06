@@ -8,4 +8,4 @@ Must match the git history (Guide §11.2). Counts taken from GitHub on 2026-12-0
 | Pull requests authored (merged) / approved as reviewer | 11 / 11 | 16 / 1 |
 | Commits on `main` (excluding merges) | 22 | 30 |
 | Approximate hours | about 60 (estimate) | about 70 (estimate) |
-| Signature | <img src="signatures/ahsan-khalid.png" width="180" alt="Ahsan Khalid"> | |
+| Signature | <img src="signatures/ahsan-khalid.png" width="180" alt="Ahsan Khalid"> | <img src="signatures/hussain-ali.png" width="180" alt="Hussain Ali"> |
