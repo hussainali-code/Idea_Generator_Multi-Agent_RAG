@@ -10,8 +10,8 @@ CELLS = [
     ("code", "!pip install -q -U transformers peft trl bitsandbytes accelerate datasets\n!pip freeze | grep -E "
              "'^(transformers|peft|trl|bitsandbytes|accelerate|datasets|torch)==' | tee versions.txt"),
     ("code", """BASE = "Qwen/Qwen2.5-1.5B-Instruct"
-SETTINGS = dict(lora_r=16, lora_alpha=32, lora_dropout=0.05, learning_rate=2e-4, epochs=3, batch_size=4,
-                grad_accumulation=4, max_length=3072, seed=7)"""),
+SETTINGS = dict(lora_r=16, lora_alpha=32, lora_dropout=0.05, learning_rate=2e-4, epochs=3, batch_size=2,
+                grad_accumulation=8, max_length=3072, seed=7)"""),
     ("code", """import json, time, torch
 from datasets import load_dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, set_seed
@@ -20,7 +20,8 @@ set_seed(SETTINGS["seed"])
 tok = AutoTokenizer.from_pretrained(BASE)
 bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.float16,
                          bnb_4bit_use_double_quant=True)
-model = AutoModelForCausalLM.from_pretrained(BASE, quantization_config=bnb, device_map={"": 0})
+model = AutoModelForCausalLM.from_pretrained(BASE, quantization_config=bnb, device_map={"": 0},
+                                             torch_dtype=torch.float16)
 data = load_dataset("json", data_files={"train": "train.jsonl", "val": "val.jsonl"})
 test = [json.loads(l) for l in open("test.jsonl", encoding="utf-8")]
 assert len(test) >= 60, "hand-check at least 60 test labels first"
@@ -63,6 +64,10 @@ args = SFTConfig(output_dir="out", num_train_epochs=SETTINGS["epochs"], learning
 trainer = SFTTrainer(model=model, args=args, peft_config=lora, processing_class=tok,
                      train_dataset=data["train"].map(split, remove_columns=["messages"]),
                      eval_dataset=data["val"].map(split, remove_columns=["messages"]))
+# A T4 has no bfloat16: keep the trainable LoRA weights in float32 so fp16 mixed precision can unscale them
+for p in trainer.model.parameters():
+    if p.requires_grad:
+        p.data = p.data.float()
 trainer.train()
 log = [h for h in trainer.state.log_history if "eval_loss" in h]
 json.dump({"base": BASE, "settings": SETTINGS, "val_loss_by_epoch": log}, open("training_log.json", "w"), indent=2)

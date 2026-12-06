@@ -1,0 +1,2 @@
+{"model": "scorer-q4_k_m.gguf (release scorer-v1)", "n": 10, "valid_json": 10, "p50_ms": 10937, "max_ms": 13034,
+ "threads": 2, "machine": "Apple M2 laptop (8 GB), CPU only, llama-cpp-python 0.3.16", "prompt_tokens": "379-1030"}
