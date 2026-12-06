@@ -52,14 +52,19 @@ class Chat:
             "response_format": {"type": "json_object"},
         }
         headers = {"Authorization": f"Bearer {self.key}"} if self.key else {}
-        for attempt in range(6):
+        net_fail = 0
+        attempt = -1
+        while attempt < 29:  # rate-limit retries; network failures are counted separately
+            attempt += 1
             t = time.perf_counter()
             try:
                 r = self.http.post(f"{self.base}/chat/completions", json=body, headers=headers)
             except httpx.TransportError as e:  # network drop: wait and retry, then stop cleanly (progress is saved)
-                if attempt == 5:
+                net_fail += 1
+                if net_fail > 12:  # about 30 minutes without a connection: stop, progress is saved
                     raise Quota(f"network error: {e}") from None
-                self.sleep(15 * (attempt + 1))
+                self.sleep(min(300, 15 * net_fail))
+                attempt -= 1
                 continue
             if r.status_code == 429 or r.status_code >= 500:
                 wait = float(r.headers.get("retry-after", 2 ** (attempt + 1)))
@@ -78,4 +83,4 @@ class Chat:
                 "tokens_in": usage.get("prompt_tokens", 0),
                 "tokens_out": usage.get("completion_tokens", 0),
             }
-        raise Quota("still rate limited after 6 attempts")
+        raise Quota("still rate limited after 30 attempts")
