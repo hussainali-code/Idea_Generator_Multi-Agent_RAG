@@ -48,6 +48,28 @@ async def test_second_identical_request_is_a_cache_hit_and_skips_scoring(world, 
     assert run["cache_hit"] is True and run["result"]["cache_hit"] is True and world.n("validators") == n
 
 
+async def test_a_verdict_built_from_failed_scorers_is_not_cached(world, mkctx):
+    """A timeout or rate limit makes a scorer abstain with a failure reason. Replaying that from the cache would
+    freeze a transient fault into a permanent answer (found on the first full cluster run)."""
+    broken = score("demand_pain", 0.0) | {"evidence_ids": [], "confidence": 0.0,
+                                          "reason": "Abstained: scorer failed (timeout after 30s)."}
+    world.scores = {**world.scores, "demand_pain": broken}
+    first = await advance(mkctx(vrun()))
+    assert first["state"] == "DONE" and first["cache_hit"] is False
+    n = world.n("validators")
+    second = await advance(mkctx(vrun()))
+    assert second["cache_hit"] is False and world.n("validators") == n + 1  # scored again, not replayed
+
+
+def test_failed_scores_tells_thin_evidence_from_a_broken_scorer():
+    from src.graph import failed_scores
+
+    rows = [{"dimension": "risk", "reason": "Abstained: the knowledge base returned no evidence."},
+            {"dimension": "demand_pain", "reason": "Abstained: scorer failed (HTTP 429)."},
+            {"dimension": "learning", "reason": "Abstained: the scorer did not return valid JSON."}]
+    assert failed_scores(rows) == ["demand_pain", "learning"]
+
+
 async def test_profile_change_is_a_cache_miss(world, mkctx):
     await advance(mkctx(vrun()))
     world.profile["version"] = 2
