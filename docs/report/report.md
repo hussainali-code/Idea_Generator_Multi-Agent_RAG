@@ -223,16 +223,31 @@ embedding and rerank models.
 
 **Comparison** on the 60 hand-checked test examples:
 
-HOSTED_TABLE
+| Model | MAE (points) | Within 1 point | Valid JSON | Real evidence ids | Latency per score | Cost per score |
+|---|---|---|---|---|---|---|
+| Base Qwen2.5-1.5B (4-bit) | 1.57 | 55% | 70% | 57% | 7.6 s (T4 GPU) | none (own hardware) |
+| **Fine-tuned (QLoRA)** | **1.15** | **73%** | **100%** | **100%** | 12.4 s (T4, adapter unmerged); 10.9 s CPU as GGUF | none (own hardware) |
+| Hosted qwen3.8-27b (Groq) | 1.98 | 50% | 100% | 81% | 0.9 s (network) | USD 0 on the free tier; ~984 tokens in, ~152 out |
 
-GPU latency was measured in the notebook. Hosted latency includes the network. CPU latency of the GGUF in the
-cluster still has to be measured (section 8).
+The hosted comparison model is qwen3.8-27b, which drafted none of the 60 test labels. Two of the drafting models
+would be graded against their own drafts where the check kept them, which favours them. The fine-tuned model's
+slower GPU time is not from longer answers (about 103 tokens out against 95 for base): it was evaluated with the
+LoRA adapter unmerged on the 4-bit model. The merged GGUF has no such overhead.
+
+Base and fine-tuned latency was measured on the Colab T4 GPU, and hosted latency includes the network.
+
+**CPU serving.** The served GGUF (Q4_K_M) was measured on CPU only, with 2 threads on an 8 GB Apple M2 laptop
+(`jobs/finetune/cpu_bench.py`). On 10 test examples it gave **10/10 valid JSON**, median **10.9 s** and at most
+13.0 s per score, for prompts of 379–1,030 tokens. This is why the scorer is a single-replica service with one
+generation at a time, and why M9 keeps the hosted fallback.
 
 **Findings.**
 
 - **Format.** Fine-tuning fixed the format: valid JSON and real evidence ids went to 100%. The base model invented
   ids such as `a01812111feb` or returned no JSON in 30% of cases.
-- **Agreement.** Mean absolute error fell from 1.57 to 1.15 points.
+- **Agreement.** Mean absolute error fell from 1.57 to 1.15 points. The fine-tuned 1.5B model agreed with the
+  human labels better than the 27B hosted model (1.98), which often scored 0 on uncertain evidence or cited
+  shortened ids.
 
 **Where fine-tuning did not help.**
 
@@ -256,7 +271,7 @@ cluster still has to be measured (section 8).
 | Registry | Prompts and rubrics are versioned files. `GET /registry` lists them, and every verdict stores the versions it used. |
 | Evaluation harness | `jobs/evaluation`: labelled ideas through the gateway, agreement, confusion matrix, behaviour checks, baseline comparison. Runs as a Kubernetes Job (`scripts/check_verdict_eval.sh`) from the nightly Jenkins stage. |
 | Drift | `POST /drift/report` (CronJob every 6 h): data freshness, niche coverage and a verdict-distribution shift. Alert when the total-variation distance exceeds 0.2. |
-| Dashboard metrics | Prometheus counters and histograms: cost per verdict, latency per agent, cache hits, fallbacks, approvals, blocked injections, errors, verdicts by label |
+| Dashboard | `k8s/monitoring`: Prometheus (pod annotation discovery) and Grafana with one panel each for cost per verdict, latency per agent, cache hit rate, fallbacks, approvals and blocked injections. Metrics are Prometheus counters and histograms: cost per verdict, latency per agent, cache hits, fallbacks, approvals, blocked injections, errors, verdicts by label |
 | Behaviour tests | Recorded model responses replayed in unit tests: invalid JSON from a scorer, tool timeout, empty source, poisoned page, budget exceeded, critic down (fail closed) |
 
 **Results so far** come from tests only.
@@ -330,10 +345,13 @@ Not completed at the time of writing, stated plainly:
    are unit- and image-tested only.
 2. **Verdict tuning.** The before and after confusion matrices are missing: AK's blind labels and a cluster run are
    needed (section 3.5).
-3. **M10 serving.** The scorer server in the cluster is not deployed, and CPU latency and requests/limits for the
-   GGUF are not measured. Until then, M9 uses the hosted fallback, which it already supports.
-4. **Monitoring and ops evidence.** The Grafana dashboard and the gateway HPA are not in place, and there is no
-   live trace or drift screenshot.
+3. **M10 serving.** The scorer server (`services/scorer`, 4 tests) and its manifest are written, and the model is
+   on the `scorer-v1` release. They are not deployed yet, so the requests and limits (500m and 1.25 Gi request) are
+   starting values from the laptop benchmark, not cluster measurements. Until it is deployed, M9 uses the hosted
+   fallback.
+4. **Monitoring and ops evidence.** The Prometheus and Grafana manifests with the AgenticOps dashboard
+   (`k8s/monitoring`) and the gateway HPA are written but not yet applied, so there is no dashboard, trace or drift
+   screenshot from a live run.
 5. **Labels.** All labels are AI drafts. HA's 30 fine-tune checks and 36 verdict labels accepted the drafts
    unchanged; AK corrected 24 of 30. Retrieval relevance labels are AI drafts awaiting checks.
 6. **Data.** Complaint data is HN-heavy (685 complaints, 2 multi-platform cards), and topics overlap the evaluation
