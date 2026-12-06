@@ -3,6 +3,8 @@ apiVersion: kind.x-k8s.io/v1alpha4
 networking:
   disableDefaultCNI: true      # Calico is installed instead (NetworkPolicy enforcement)
   podSubnet: 192.168.0.0/16
+  # fixed port: a random one can land in a range Windows reserves, leaving the cluster unreachable after a restart
+  apiServerPort: 6550
 containerdConfigPatches:
   - |-
     [plugins."io.containerd.grpc.v1.cri".registry]
