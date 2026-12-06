@@ -1,2 +1,4 @@
 01-pr17-merged-31-checks.png | Pull request #17 merged after all 31 required checks passed.
 02-protected-main-blocked.png | Protected main: an open pull request with required checks passed, merging blocked until one approving review.
+16-actions-failed.png | A failing GitHub Actions run: a deliberately wrong expected value in the verdict worked-example test makes the required check unit (services/verdict) fail (draft PR #31, closed without merging).
+17-actions-green.png | A green run: pull request #34 with 68 passing checks, required checks marked Required, and merging blocked until one approving review.
