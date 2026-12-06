@@ -1,4 +1,4 @@
-# Verdict thresholds (Desc §5.3). Starting values; tuned per Guide §10.
+# Verdict thresholds (Desc §5.3). Starting values from the brief; tuned per Guide §10 (Hussain).
 version: t1
 T_go: 70
 T_no: 50
