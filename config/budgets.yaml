@@ -11,4 +11,4 @@ debate:
   max_rounds: 3
 retries:
   max_attempts: 2
-  timeout_s: 30
+  timeout_s: 120
