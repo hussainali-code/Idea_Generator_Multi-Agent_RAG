@@ -232,6 +232,15 @@ async def v_verdict(ctx: Ctx) -> str:
     return "CARD"
 
 
+FAILURE_MARKS = ("Abstained: scorer failed", "Abstained: the scorer did not return valid JSON")
+
+
+def failed_scores(scores: list[dict]) -> list[str]:
+    """Dimensions whose score is missing because a scorer broke (timeout, rate limit, invalid JSON), not because the
+    evidence was thin. Such a verdict must be retried, never replayed from the cache."""
+    return [s["dimension"] for s in scores if str(s.get("reason", "")).startswith(FAILURE_MARKS)]
+
+
 async def v_card(ctx: Ctx) -> str:
     r = ctx.run
     v = r["verdict"]
@@ -253,7 +262,7 @@ async def v_card(ctx: Ctx) -> str:
         params={"user_id": r["user_id"]},
         json={"verdict": card, "profile_version": r["profile"]["version"]},
     )
-    if r.get("cache_key") and not r.get("objections"):
+    if r.get("cache_key") and not r.get("objections") and not failed_scores(r["scores"]):
         await ctx.call("profile", "PUT", "/cache", json={"key": r["cache_key"], "value": card}, record=False)
     await ctx.call(
         "agentops",
