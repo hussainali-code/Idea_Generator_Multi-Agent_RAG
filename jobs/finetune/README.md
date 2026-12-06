@@ -23,7 +23,8 @@ Run from this folder, with the repo's virtual environment (`pip install -e ../..
 - Split by idea, 80 / 20. Validation is also split by idea. Ideas found in `eval/verdict/` are excluded.
 - Hand-checked labels are test rows only. Training labels are unchecked hosted-model drafts.
 - Two drafting models, because of free-tier daily limits: all test rows and some training rows by
-  `openai/gpt-oss-120b`, the remaining training rows by `openai/gpt-oss-20b` (field `drafted_by`).
+  `openai/gpt-oss-120b`; the remaining training rows by `openai/gpt-oss-20b` and `qwen/qwen3.8-27b`, the last
+  working from the end of the list (field `drafted_by`).
 - Target about 320 labelled examples (the guide asks for at least 300), not all 450.
 - The hosted model drafted the labels, so its agreement with the checked labels is biased upwards where a draft
   was accepted unchanged. Report this next to the comparison table.

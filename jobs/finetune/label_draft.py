@@ -60,6 +60,7 @@ def main() -> None:
     ap.add_argument("--model", default="")
     ap.add_argument("--split", choices=["train", "test"], help="draft only this split")
     ap.add_argument("--out", default="", help="write to data/<OUT> instead of labelled.jsonl (a second model)")
+    ap.add_argument("--from-end", action="store_true", help="draft the last rows first (a parallel job)")
     a = ap.parse_args()
     chat = Chat(model=a.model)
     if not chat.key:
@@ -68,6 +69,8 @@ def main() -> None:
     others = [p for p in DATA.glob("labelled*.jsonl") if p != out]  # rows another model already drafted
     taken = {r["id"] for p in others for r in read_jsonl(p)}
     rows = [r for r in read_jsonl(RAW) if r["id"] not in taken and (not a.split or r["split"] == a.split)]
+    if a.from_end:
+        rows.reverse()
     try:
         done = draft(rows, read_jsonl(out), chat, lambda d: write_jsonl(out, d), a.limit)
     except Quota as e:
