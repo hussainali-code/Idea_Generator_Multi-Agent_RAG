@@ -110,3 +110,16 @@ def test_network_drop_stops_cleanly():
         raise httpx.ConnectError("down")
     with pytest.raises(Quota):
         Chat(base="http://x", model="m", key="k", transport=httpx.MockTransport(fail), sleep=lambda _: None)("s", "u")
+
+
+def test_short_network_drop_is_survived():
+    calls = {"n": 0}
+
+    def flaky(_):
+        calls["n"] += 1
+        if calls["n"] < 8:
+            raise httpx.ConnectError("down")
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+
+    out = Chat(base="http://x", model="m", key="k", transport=httpx.MockTransport(flaky), sleep=lambda _: None)("s", "u")
+    assert out["content"] == "{}" and calls["n"] == 8

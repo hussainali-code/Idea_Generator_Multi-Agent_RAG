@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from common.llm import parse_json
 from common.rubrics import load_rubric
 from common.scoring import ScoreOutput, resolve_ids, system_prompt
-from common_io import LABELLED, RAW, read_jsonl, write_jsonl
+from common_io import DATA, LABELLED, RAW, read_jsonl, write_jsonl
 from hosted import Chat, Quota
 
 
@@ -58,13 +58,21 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--limit", type=int)
     ap.add_argument("--model", default="")
+    ap.add_argument("--split", choices=["train", "test"], help="draft only this split")
+    ap.add_argument("--out", default="", help="write to data/<OUT> instead of labelled.jsonl (a second model)")
+    ap.add_argument("--from-end", action="store_true", help="draft the last rows first (a parallel job)")
     a = ap.parse_args()
     chat = Chat(model=a.model)
     if not chat.key:
         sys.exit("LLM_API_KEY is not set (put it in .env)")
-    rows = read_jsonl(RAW)
+    out = DATA / a.out if a.out else LABELLED
+    others = [p for p in DATA.glob("labelled*.jsonl") if p != out]  # rows another model already drafted
+    taken = {r["id"] for p in others for r in read_jsonl(p)}
+    rows = [r for r in read_jsonl(RAW) if r["id"] not in taken and (not a.split or r["split"] == a.split)]
+    if a.from_end:
+        rows.reverse()
     try:
-        done = draft(rows, read_jsonl(LABELLED), chat, lambda d: write_jsonl(LABELLED, d), a.limit)
+        done = draft(rows, read_jsonl(out), chat, lambda d: write_jsonl(out, d), a.limit)
     except Quota as e:
         sys.exit(f"stopped: {e}. Progress is saved; run the same command again later.")
     print(f"{len(done)}/{len(rows)} labelled")
