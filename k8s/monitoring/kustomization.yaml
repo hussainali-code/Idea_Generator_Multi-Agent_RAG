@@ -1,0 +1,12 @@
+# Prometheus + Grafana for the AgenticOps dashboard. Applied separately:  kubectl apply -k k8s/monitoring
+# Open Grafana: kubectl -n idea-validator port-forward svc/grafana 3000:3000  -> http://localhost:3000 (admin / admin)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: idea-validator
+resources: [monitoring.yaml]
+configMapGenerator:
+  - name: grafana-dashboards
+    files: [dashboard.json]
+  - name: prometheus-config
+    files: [prometheus.yml]
+generatorOptions: { disableNameSuffixHash: true }

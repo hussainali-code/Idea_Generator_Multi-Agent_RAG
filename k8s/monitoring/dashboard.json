@@ -1,0 +1,27 @@
+{
+  "title": "Idea Validator - AgenticOps",
+  "uid": "idea-agentops",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    { "id": 1, "type": "stat", "title": "Cost per verdict (USD, avg)", "gridPos": { "x": 0, "y": 0, "w": 8, "h": 6 },
+      "targets": [{ "expr": "sum(rate(agentops_run_cost_usd_sum[1h])) / clamp_min(sum(rate(agentops_run_cost_usd_count[1h])), 1e-9)" }] },
+    { "id": 2, "type": "timeseries", "title": "Latency per agent (p95, s)", "gridPos": { "x": 8, "y": 0, "w": 16, "h": 6 },
+      "targets": [{ "expr": "histogram_quantile(0.95, sum by (le, agent) (rate(agentops_agent_latency_seconds_bucket[5m])))", "legendFormat": "{{agent}}" }] },
+    { "id": 3, "type": "stat", "title": "Cache hit rate", "gridPos": { "x": 0, "y": 6, "w": 6, "h": 6 },
+      "targets": [{ "expr": "sum(rate(agentops_cache_hits_total[1h])) / clamp_min(sum(rate(agentops_trace_records_total{kind=\"llm_call\"}[1h])), 1e-9)" }] },
+    { "id": 4, "type": "timeseries", "title": "Fallbacks (M10 to hosted)", "gridPos": { "x": 6, "y": 6, "w": 6, "h": 6 },
+      "targets": [{ "expr": "sum(increase(agentops_fallbacks_total[1h]))", "legendFormat": "traced" },
+                  { "expr": "sum(increase(scorer_fallbacks_total[1h]))", "legendFormat": "validators" }] },
+    { "id": 5, "type": "timeseries", "title": "Approvals", "gridPos": { "x": 12, "y": 6, "w": 6, "h": 6 },
+      "targets": [{ "expr": "sum by (decision) (increase(agentops_approvals_total[1h]))", "legendFormat": "{{decision}}" }] },
+    { "id": 6, "type": "timeseries", "title": "Blocked injections", "gridPos": { "x": 18, "y": 6, "w": 6, "h": 6 },
+      "targets": [{ "expr": "sum(increase(agentops_blocked_injections_total[1h]))", "legendFormat": "runs" },
+                  { "expr": "sum(increase(gateway_blocked_inputs_total[1h]))", "legendFormat": "gateway rail" }] },
+    { "id": 7, "type": "bargauge", "title": "Verdicts by label", "gridPos": { "x": 0, "y": 12, "w": 12, "h": 6 },
+      "targets": [{ "expr": "sum by (verdict) (agentops_verdicts_total)", "legendFormat": "{{verdict}}" }] },
+    { "id": 8, "type": "timeseries", "title": "Errors per agent", "gridPos": { "x": 12, "y": 12, "w": 12, "h": 6 },
+      "targets": [{ "expr": "sum by (agent) (increase(agentops_errors_total[1h]))", "legendFormat": "{{agent}}" }] }
+  ]
+}

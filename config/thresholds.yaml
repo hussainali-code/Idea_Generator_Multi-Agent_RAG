@@ -1,4 +1,5 @@
 # Verdict thresholds (Desc §5.3). Values must stay in step with the evaluation baseline. Change both together.
+# Verdict thresholds (Desc §5.3). Starting values from the brief; tuned per Guide §10 (Hussain).
 version: t1
 T_go: 70
 T_no: 50

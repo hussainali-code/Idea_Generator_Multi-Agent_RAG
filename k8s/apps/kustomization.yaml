@@ -9,6 +9,7 @@ resources:
   - critic.yaml
   - verdict.yaml
   - profile.yaml
+  - scorer.yaml
   - validators.yaml
   - ideation.yaml
   - agentops.yaml

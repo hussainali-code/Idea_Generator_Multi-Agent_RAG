@@ -23,7 +23,7 @@ jobs:
         run: |
           set -e
           mypy --ignore-missing-imports libs/common
-          for d in services/verdict services/profile services/validators services/ideation services/agentops services/orchestrator services/gateway; do
+          for d in services/verdict services/profile services/validators services/scorer services/ideation services/agentops services/orchestrator services/gateway; do
             echo "== $d"; (cd "$d" && mypy src --config-file ../../pyproject.toml --explicit-package-bases --ignore-missing-imports)
           done
       - name: UI lint and types
@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dir: [libs/common, services/verdict, services/profile, services/validators, services/ideation, services/agentops,
+        dir: [libs/common, services/verdict, services/profile, services/validators, services/scorer, services/ideation, services/agentops,
               services/orchestrator, services/gateway, services/tools, services/scouts, services/kb, services/analyst, services/critic, jobs/ingestion, jobs/finetune, jobs/evaluation]
     steps:
       - uses: actions/checkout@v4
@@ -140,4 +140,6 @@ jobs:
           curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
           sudo mv kubeconform /usr/local/bin/
       - name: render with kustomize and validate
-        run: kubectl kustomize . | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.30.0
+        run: |
+          kubectl kustomize . | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.30.0
+          kubectl kustomize k8s/monitoring | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.30.0
