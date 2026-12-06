@@ -1,6 +1,6 @@
 # Idea Generator with Go / No-Go
 
-**CS4032 Software Construction and Development — Semester Project Report**
+**CS4032 Software Construction and Development, Semester Project Report**
 
 Ahsan Khalid (24I-3073) · Hussain Ali (24I-3029)<br>
 Repository: https://github.com/hussainali-code/Idea_Generator_Multi-Agent_RAG
@@ -92,7 +92,7 @@ An unknown effort estimate cannot pass the feasibility gate. It gives INSUFFICIE
 | portfolio | 15 | 15 | 15 | 25 | 10 | 20 |
 | course project | 10 | 10 | 15 | 35 | 10 | 20 |
 
-Score = Σ weight × score / 5, on a 0–100 scale. The thresholds are:
+Score = Σ weight × score / 5, on a 0 to 100 scale. The thresholds are:
 
 - **GO:** score ≥ 70, and none of the first five dimensions below the floor of 1.5.
 - **PIVOT:** score ≥ 50, or a GO-level score with a floor breach.
@@ -130,7 +130,7 @@ below 95%.
 
 ### 3.4 Rubrics
 
-There is one versioned YAML file per dimension. Each has anchors 0–5, the code-computed features, rules and an
+There is one versioned YAML file per dimension. Each has anchors 0 to 5, the code-computed features, rules and an
 example per level. Every verdict stores the rubric, weight, threshold and engine versions it used, and the cache key
 includes them.
 
@@ -207,7 +207,7 @@ embedding and rerank models.
   qwen3.8-27b 96. Three models were used because of free-tier daily limits.
 - **Split.** By idea, 80/20; validation is also split by idea. The result is 213 train, 24 validation and 60
   hand-checked test examples. HA checked 30 (all drafts kept); AK checked 30 (24 corrected).
-- **Coverage.** Every score level 0–5 occurs, but 37% of labels are 0.
+- **Coverage.** Every score level 0 to 5 occurs, but 37% of labels are 0.
 
 **Settings.**
 
@@ -238,7 +238,7 @@ Base and fine-tuned latency was measured on the Colab T4 GPU, and hosted latency
 
 **CPU serving.** The served GGUF (Q4_K_M) was measured on CPU only, with 2 threads on an 8 GB Apple M2 laptop
 (`jobs/finetune/cpu_bench.py`). On 10 test examples it gave **10/10 valid JSON**, median **10.9 s** and at most
-13.0 s per score, for prompts of 379–1,030 tokens. This is why the scorer is a single-replica service with one
+13.0 s per score, for prompts of 379 to 1,030 tokens. This is why the scorer is a single-replica service with one
 generation at a time, and why M9 keeps the hosted fallback.
 
 **Findings.**
@@ -332,36 +332,47 @@ REACHED, and internal calls should still work.
 - **KB:** 512 Mi request and 1.5 Gi limit, after the reranker peaked at 669 MiB with batch 8 (2.2 GiB at the
   default batch of 64 got the pod OOM-killed).
 - **Ingestion job:** 3 Gi limit, after a run was OOM-killed at 1.5 Gi.
-- **Small services:** requests of 50–100 m CPU and 96–128 Mi.
+- **Small services:** requests of 50 to 100 m CPU and 96 to 128 Mi.
 
-The newer services use conservative starting values that still need the same measurement.
+- **Scorer (M10):** the Q4_K_M model uses about 915 MiB resident and 2 m CPU when idle (`kubectl top`, screenshot 19),
+  inside its 1.25 Gi request and 2 Gi limit. One request takes 9 to 22 s on 2 CPU threads.
+- **Gateway HPA:** 1 to 3 replicas at 70% CPU; it showed 2% at rest (screenshot 7).
+
+Screenshots 03 to 08 and 19 (pods, smoke test, NetworkPolicy test, rollout and rollback, HPA, `kubectl top`) come from
+AK's kind cluster at commit `1211951` plus the fixes in section 8.
 
 ## 8. Known limits and next steps
 
-Not completed at the time of writing, stated plainly:
+What was verified on the cluster and what was not, stated plainly:
 
-1. **End-to-end run.** The full system has not yet been verified running together on kind. AK's services have run
-   on the cluster; the newer services (gateway, UI, orchestrator, validators, verdict, ideation, profile, agentops)
-   are unit- and image-tested only.
-2. **Verdict tuning.** The before and after confusion matrices are missing: AK's blind labels and a cluster run are
-   needed (section 3.5).
-3. **M10 serving.** The scorer server (`services/scorer`, 4 tests) and its manifest are written, and the model is
-   on the `scorer-v1` release. They are not deployed yet, so the requests and limits (500m and 1.25 Gi request) are
-   starting values from the laptop benchmark, not cluster measurements. Until it is deployed, M9 uses the hosted
-   fallback.
-4. **Monitoring and ops evidence.** The Prometheus and Grafana manifests with the AgenticOps dashboard
-   (`k8s/monitoring`) and the gateway HPA are written but not yet applied, so there is no dashboard, trace or drift
-   screenshot from a live run.
+1. **End-to-end run.** All 20 pods ran together on kind; the smoke test passed (screenshot 4) and the UI flows were run
+   from a browser (screenshots 09 to 16). Three defects found on the first full run were fixed or worked around:
+   - the profile service's migration could not import its own package (`alembic.ini` lacked `prepend_sys_path`), so
+     nobody could register until it was fixed;
+   - the pinned `llama-cpp-python==0.3.16` wheel no longer exists on the wheel index, so the scorer image would not
+     build (now 0.3.38);
+   - the verdict cache stores a verdict in which every scorer abstained, and replays it as a cache hit. It should
+     not cache abstained verdicts. This is **not fixed**; the cache was flushed by hand before the screenshots.
+2. **Scorer timeouts.** The CPU scorer serves one request at a time at 9 to 22 s each, and one validation needs six.
+   With the 30 s per-scorer budget, most scorers abstained. We therefore ran the validators on the hosted model
+   (`SCORER_URL` empty, which the validators support) and raised `retries.timeout_s` from 30 to 120 s in
+   `config/budgets.yaml`, because four concurrent knowledge-base searches took about 7.5 s each on the laptop CPU.
+   The M10 model is deployed and healthy, but it is **not in the live scoring path** for the screenshots.
+3. **Verdict tuning.** The before and after confusion matrices need the blind labels and the evaluation run
+   (section 3.5); see the evaluation results file if it was produced before submission.
+4. **Monitoring.** Prometheus, Grafana and the AgenticOps dashboard were applied and show live data (screenshot 17); the
+   drift report ran (screenshot 18). Cost per verdict reads 0 because the hosted model is on a free tier.
 5. **Labels.** All labels are AI drafts. HA's 30 fine-tune checks and 36 verdict labels accepted the drafts
    unchanged; AK corrected 24 of 30. Retrieval relevance labels are AI drafts awaiting checks.
 6. **Data.** Complaint data is HN-heavy (685 complaints, 2 multi-platform cards), and topics overlap the evaluation
-   ideas.
+   ideas. The last UI run also hit a hosted-model rate limit (HTTP 429) on the risk scorer, and the evidence gate reported 0 sources although two scorers had cited cards, which looks like a gate input bug that is **not fixed**. In the UI runs the evidence gate often found 0 independent sources, so the verdict was INSUFFICIENT
+   EVIDENCE; this is the system declining to guess, but it also shows the knowledge base is thin for some ideas.
 
 **Next steps.**
 
-- Deploy and run the end-to-end smoke test.
 - Run the verdict evaluation and tune.
-- Serve the GGUF and measure it.
+- Put the GGUF back in the scoring path: batch or parallelise it, or raise its CPU, so six calls fit the budget.
+- Do not cache verdicts whose scorers all abstained.
 - Re-label the abstentions in the fine-tune training data.
 - Add Reddit and Product Hunt with keys for multi-platform evidence.
 

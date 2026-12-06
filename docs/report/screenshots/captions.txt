@@ -2,3 +2,20 @@
 02-protected-main-blocked.png | Protected main: an open pull request with required checks passed, merging blocked until one approving review.
 16-actions-failed.png | A failing GitHub Actions run: a deliberately wrong expected value in the verdict worked-example test makes the required check unit (services/verdict) fail (draft PR #31, closed without merging).
 17-actions-green.png | A green run: pull request #34 with 68 passing checks, required checks marked Required, and merging blocked until one approving review.
+03-pods-running.png | All pods Running or Completed on the kind cluster (kubectl get pods).
+04-smoke-test.png | Smoke test: every service ready, KB search returns evidence, the critic rejects invented evidence, the verdict worked example gives 70.5 GO BORDERLINE, and the gateway refuses a request without a token.
+05-netpol-test.png | NetworkPolicy test: every pod is BLOCKED from the internet except the tool layer; internal calls still work.
+06-rollout-rollback.png | Rollout restart, status, undo and history of the gateway deployment.
+07-hpa.png | Gateway HorizontalPodAutoscaler (1 to 3 replicas, 70% CPU target).
+08-top-pods.png | kubectl top pods: the measurements behind the requests and limits.
+09-ui-profile.png | UI: a new account and a saved profile.
+10-ui-discover.png | UI: Discover, ranked ideas for a niche.
+11-ui-progress.png | UI: the live agent panel while a validation runs.
+12-ui-verdict.png | UI: the finished verdict card for the flaky-test idea.
+13-ui-challenge.png | UI: Challenge on one score.
+14-ui-whatif-v2.png | UI: what would make this GO, applied, and the new version.
+15-ui-insufficient.png | UI: a very short idea ('an app') gets INSUFFICIENT EVIDENCE.
+16-trace.png | The run's trace: every agent step with tool, latency and spend.
+17-grafana-dashboard.png | Grafana AgenticOps dashboard with live data from the runs.
+18-drift-report.png | Drift report from the AgentOps service (freshness per source, no alerts).
+19-scorer-top.png | kubectl top for the scorer pod (about 915 MiB resident).
