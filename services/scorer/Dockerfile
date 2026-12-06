@@ -5,7 +5,7 @@ WORKDIR /build
 COPY libs/common ./common
 COPY services/scorer/requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install ./common -r requirements.txt \
- && pip install --no-cache-dir --prefix=/install llama-cpp-python==0.3.16 \
+ && pip install --no-cache-dir --prefix=/install llama-cpp-python==0.3.38 \
       --only-binary=llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 ARG MODEL_URL=https://github.com/hussainali-code/Idea_Generator_Multi-Agent_RAG/releases/download/scorer-v1/scorer-q4_k_m.gguf
 RUN mkdir -p /models && if [ -n "$MODEL_URL" ]; then \
