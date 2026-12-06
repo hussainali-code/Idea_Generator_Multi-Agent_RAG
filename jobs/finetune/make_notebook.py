@@ -10,8 +10,8 @@ CELLS = [
     ("code", "!pip install -q -U transformers peft trl bitsandbytes accelerate datasets\n!pip freeze | grep -E "
              "'^(transformers|peft|trl|bitsandbytes|accelerate|datasets|torch)==' | tee versions.txt"),
     ("code", """BASE = "Qwen/Qwen2.5-1.5B-Instruct"
-SETTINGS = dict(lora_r=16, lora_alpha=32, lora_dropout=0.05, learning_rate=2e-4, epochs=3, batch_size=4,
-                grad_accumulation=4, max_length=3072, seed=7)"""),
+SETTINGS = dict(lora_r=16, lora_alpha=32, lora_dropout=0.05, learning_rate=2e-4, epochs=3, batch_size=2,
+                grad_accumulation=8, max_length=3072, seed=7)"""),
     ("code", """import json, time, torch
 from datasets import load_dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, set_seed

@@ -34,7 +34,7 @@ Run from this folder, with the repo's virtual environment (`pip install -e ../..
 
 ## Settings and results
 
-Planned: Qwen2.5-1.5B-Instruct, QLoRA, r=16, alpha=32, lr=2e-4, 3 epochs, batch 4 x 4 accumulation.
+Planned: Qwen2.5-1.5B-Instruct, QLoRA, r=16, alpha=32, lr=2e-4, 3 epochs, batch 2 x 8 accumulation.
 **Not trained yet.** After training, record `training_log.json`, `versions.txt` and `results.md` here.
 
 Latency in the notebook is measured on a GPU. CPU latency of the served GGUF must be measured on the cluster.
