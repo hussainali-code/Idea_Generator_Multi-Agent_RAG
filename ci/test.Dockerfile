@@ -14,6 +14,7 @@ COPY services/critic/requirements.txt req/critic.txt
 COPY services/verdict/requirements.txt req/verdict.txt
 COPY services/profile/requirements.txt req/profile.txt
 COPY services/validators/requirements.txt req/validators.txt
+COPY services/scorer/requirements.txt req/scorer.txt
 COPY services/ideation/requirements.txt req/ideation.txt
 COPY services/agentops/requirements.txt req/agentops.txt
 COPY services/orchestrator/requirements.txt req/orchestrator.txt
