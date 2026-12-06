@@ -1,4 +1,4 @@
-# Verdict thresholds (Desc §5.3). Values must stay in step with the evaluation baseline (Ahsan).
+# Verdict thresholds (Desc §5.3). Values must stay in step with the evaluation baseline. Change both together.
 version: t1
 T_go: 70
 T_no: 50
