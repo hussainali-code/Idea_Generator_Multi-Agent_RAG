@@ -25,7 +25,10 @@ Run from this folder, with the repo's virtual environment (`pip install -e ../..
 - Two drafting models, because of free-tier daily limits: all test rows and some training rows by
   `openai/gpt-oss-120b`; the remaining training rows by `openai/gpt-oss-20b` and `qwen/qwen3.8-27b`, the last
   working from the end of the list (field `drafted_by`).
-- Target about 320 labelled examples (the guide asks for at least 300), not all 450.
+- 327 labelled examples (237 train, 90 test; the guide asks for at least 300), not all 450. By model: gpt-oss-20b 134,
+  gpt-oss-120b 97, qwen3.8-27b 96. Every score level 0-5 occurs overall; per dimension a few levels are missing
+  (demand 5, competition 1, differentiation 5, learning 1 and 2). 37% of labels are 0, mostly where the evidence
+  was deliberately off-topic or the model cited no evidence.
 - The hosted model drafted the labels, so its agreement with the checked labels is biased upwards where a draft
   was accepted unchanged. Report this next to the comparison table.
 
