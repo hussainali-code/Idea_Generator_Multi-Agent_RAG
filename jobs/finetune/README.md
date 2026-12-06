@@ -8,6 +8,7 @@ Run from this folder, with the repo's virtual environment (`pip install -e ../..
 |---|---|---|
 | 1. Build examples | `python build_dataset.py` | `data/examples.jsonl` |
 | 2. Draft labels (needs `LLM_API_KEY` in `.env`; resumable) | `python label_draft.py` | `data/labelled.jsonl` |
+| 2b. Second model, training rows only | `python label_draft.py --model openai/gpt-oss-20b --split train --out labelled_20b.jsonl` | `data/labelled_20b.jsonl` |
 | 3. Hand-check 30 each | `python review.py --who hussain` / `--who ahsan` | `checked_by` set |
 | 4. Export | `python export.py` | `data/train.jsonl`, `val.jsonl`, `test.jsonl` |
 | 5. Train (Colab T4) | `train.ipynb` | predictions, training log, GGUF |
@@ -21,6 +22,9 @@ Run from this folder, with the repo's virtual environment (`pip install -e ../..
 - Evidence amount and relevance are varied (`mix` field) so that low scores and abstentions occur.
 - Split by idea, 80 / 20. Validation is also split by idea. Ideas found in `eval/verdict/` are excluded.
 - Hand-checked labels are test rows only. Training labels are unchecked hosted-model drafts.
+- Two drafting models, because of free-tier daily limits: all test rows and some training rows by
+  `openai/gpt-oss-120b`, the remaining training rows by `openai/gpt-oss-20b` (field `drafted_by`).
+- Target about 320 labelled examples (the guide asks for at least 300), not all 450.
 - The hosted model drafted the labels, so its agreement with the checked labels is biased upwards where a draft
   was accepted unchanged. Report this next to the comparison table.
 

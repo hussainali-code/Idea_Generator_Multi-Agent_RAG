@@ -3,7 +3,7 @@
 import json
 import random
 
-from common_io import DATA, LABELLED, read_jsonl, write_jsonl
+from common_io import DATA, read_jsonl, write_jsonl
 
 
 def chat_row(r: dict) -> dict:
@@ -26,7 +26,8 @@ def export(rows: list[dict], val_share: float = 0.1, seed: int = 7) -> dict[str,
 
 
 def main() -> None:
-    parts = export(read_jsonl(LABELLED))
+    rows = {r["id"]: r for p in sorted(DATA.glob("labelled*.jsonl")) for r in read_jsonl(p)}  # all drafting models
+    parts = export(list(rows.values()))
     for name, rows in parts.items():
         write_jsonl(DATA / f"{name}.jsonl", rows)
         print(f"{name}: {len(rows)}")
