@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import { useState } from "react";
 import { type Change, LABELS, type Verdict } from "../types";
 
@@ -13,9 +14,9 @@ export function VerdictCard({ verdict: v, onChallenge, onApply }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const insufficient = v.verdict === "INSUFFICIENT_EVIDENCE";
   return (
-    <article className="card" aria-label="Verdict card">
+    <motion.article className="card" aria-label="Verdict card" initial={{ opacity: 0, y: 20, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
       <header>
-        <h2 className={tone[v.verdict]}>{v.verdict.replace("_", " ")}</h2>
+        <motion.h2 className={tone[v.verdict]} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.15 }}>{v.verdict.replace("_", " ")}</motion.h2>
         <span className="chip">{v.stability}</span>
         <span>Score {v.score} / 100</span>
         <span>Confidence {Math.round(v.confidence * 100)}%</span>
@@ -49,7 +50,7 @@ export function VerdictCard({ verdict: v, onChallenge, onApply }: Props) {
           {v.scores.map((s) => (
             <tr key={s.dimension} className={s.dimension === v.weakest_dimension ? "weakest" : ""}>
               <td>{LABELS[s.dimension] ?? s.dimension}<small>{s.reason}</small></td>
-              <td>{s.score}</td>
+              <td>{s.score}<div className="bar"><motion.i initial={{ width: 0 }} animate={{ width: `${(s.score / 5) * 100}%` }} transition={{ duration: 0.9, ease: "easeOut", delay: 0.25 }} /></div></td>
               <td>{v.weights[s.dimension]}</td>
               <td>{Math.round(s.confidence * 100)}%</td>
               <td>
@@ -85,7 +86,7 @@ export function VerdictCard({ verdict: v, onChallenge, onApply }: Props) {
           </ul>
         </>
       )}
-    </article>
+    </motion.article>
   );
 }
 

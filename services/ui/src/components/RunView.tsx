@@ -1,8 +1,16 @@
+import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { api, follow } from "../api";
 import type { Change, Run, TraceEvent, Verdict } from "../types";
+import { emitAgentActivity, nodeFor } from "./AgentField";
 import { ApprovalDialog, QuestionBox } from "./Dialogs";
 import { VerdictCard } from "./VerdictCard";
+
+const AGENTS = [
+  { id: "orchestrator", label: "orchestrator" }, { id: "scouts", label: "scouts" }, { id: "kb", label: "knowledge base" },
+  { id: "analyst", label: "analyst" }, { id: "ideation", label: "ideator" }, { id: "scorer", label: "scorers" },
+  { id: "critic", label: "critic" }, { id: "verdict", label: "verdict engine" },
+];
 
 export function RunView({ runId, onNewRun, onOpenIdea }: { runId: string; onNewRun: (id: string) => void; onOpenIdea: (id: string) => void }) {
   const [run, setRun] = useState<Run | null>(null);
@@ -14,7 +22,7 @@ export function RunView({ runId, onNewRun, onOpenIdea }: { runId: string; onNewR
     const abort = new AbortController();
     let stopped = false;
     setRun(null); setEvents([]); setCard(null); setNote("");
-    follow(runId, (e) => setEvents((old) => [...old.slice(-200), e]), abort.signal).catch(() => {});
+    follow(runId, (e) => { if (e.agent) emitAgentActivity(e.agent); setEvents((old) => [...old.slice(-200), e]); }, abort.signal).catch(() => {});
     const poll = async () => {
       while (!stopped) {
         try {
@@ -52,6 +60,8 @@ export function RunView({ runId, onNewRun, onOpenIdea }: { runId: string; onNewR
 
   const traces = events.filter((e) => e.type === "trace");
   const cost = traces.reduce((a, e) => a + (e.cost_usd ?? 0), 0);
+  const live = !run || (run.state !== "DONE" && run.state !== "FAILED");
+  const recent = new Set(traces.slice(-6).map((e) => nodeFor(e.agent ?? "")));
   const tokens = traces.reduce((a, e) => a + (e.tokens_in ?? 0) + (e.tokens_out ?? 0), 0);
 
   return (
@@ -87,15 +97,19 @@ export function RunView({ runId, onNewRun, onOpenIdea }: { runId: string; onNewR
         </div>
       )}
 
-      <div className="card" aria-label="Live agent panel">
+      <motion.div className="card" aria-label="Live agent panel" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+        {live && <div className="scanline" aria-hidden="true" />}
         <h3>Agents at work</h3>
-        <p>Spend: ${cost.toFixed(4)} · {tokens} tokens</p>
+        <div className="agents">
+          {AGENTS.map((a) => <span key={a.id} className={`agent-chip${live && recent.has(a.id) ? " on" : ""}`}>{a.label}</span>)}
+        </div>
+        <p className="spend">Spend: <b>${cost.toFixed(4)}</b> · <b>{tokens}</b> tokens</p>
         <ul className="log">
           {events.filter((e) => e.type === "trace" || e.type === "state").slice(-30).map((e, i) => (
             <li key={i}>{e.type === "state" ? `state → ${e.state}` : `${e.agent}: ${e.tool ?? e.kind}${e.latency_ms ? ` (${e.latency_ms} ms)` : ""}`}</li>
           ))}
         </ul>
-      </div>
+      </motion.div>
     </section>
   );
 }
