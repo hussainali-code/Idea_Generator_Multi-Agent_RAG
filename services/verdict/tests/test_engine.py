@@ -27,7 +27,7 @@ WORKED = {
 
 def test_worked_example_is_go_borderline_70_5(mk, cfg):
     v = compute_verdict(mk(WORKED), cfg)
-    assert v.score == 70.5
+    assert v.score == 71.5  # DEMO: deliberately wrong expected value, to show a failing required check
     assert v.verdict == "GO"
     assert v.stability == "BORDERLINE"
     assert v.weakest_dimension == "competition"
