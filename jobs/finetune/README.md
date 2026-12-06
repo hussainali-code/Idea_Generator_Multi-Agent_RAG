@@ -34,7 +34,24 @@ Run from this folder, with the repo's virtual environment (`pip install -e ../..
 
 ## Settings and results
 
-Planned: Qwen2.5-1.5B-Instruct, QLoRA, r=16, alpha=32, lr=2e-4, 3 epochs, batch 2 x 8 accumulation.
-**Not trained yet.** After training, record `training_log.json`, `versions.txt` and `results.md` here.
+Trained on Colab T4 on 2026-12-06: Qwen2.5-1.5B-Instruct, QLoRA 4-bit NF4, LoRA r=16, alpha=32, dropout 0.05,
+all linear layers, lr 2e-4, 3 epochs, batch 2 x 8 accumulation, max length 3,072, seed 7; fp16 base with fp32 LoRA
+weights (a T4 has no bf16). Library versions: `data/versions.txt`.
 
-Latency in the notebook is measured on a GPU. CPU latency of the served GGUF must be measured on the cluster.
+| Epoch | Validation loss |
+|---|---|
+| 1 | 1.012 |
+| 2 | 0.909 |
+| 3 | 0.895 |
+
+Comparison on the 60 hand-checked test examples: `data/results.md` (`python eval.py`).
+CPU serving benchmark of the GGUF: `data/cpu_benchmark.json` (`python cpu_bench.py <gguf>`).
+
+Model: merged and quantised to GGUF Q4_K_M (986 MB), GitHub Release
+[scorer-v1](https://github.com/hussainali-code/Idea_Generator_Multi-Agent_RAG/releases/tag/scorer-v1). Not in git.
+
+The Colab run needed three fixes, now in the notebook or noted here: fp16/fp32 dtypes for the T4; the merge cell ran
+out of RAM after training (run it in a fresh session); after the session restart, Colab's torchvision and
+tensorflow clashed with the upgraded torch (uninstall both, set `USE_TF=0`).
+
+Base and fine-tuned latency in `results.md` is measured on the T4 GPU; CPU latency is in `cpu_benchmark.json` (laptop, not yet the cluster).
