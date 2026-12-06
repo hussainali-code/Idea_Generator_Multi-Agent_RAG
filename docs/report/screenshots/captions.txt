@@ -1,0 +1,2 @@
+01-pr17-merged-31-checks.png | Pull request #17 merged after all 31 required checks passed.
+02-protected-main-blocked.png | Protected main: an open pull request with required checks passed, merging blocked until one approving review.
