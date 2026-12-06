@@ -1,7 +1,9 @@
 """Build report.pdf from report.md: markdown -> HTML -> headless Chrome (python -m pip install markdown)."""
 
+import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import markdown
@@ -27,7 +29,7 @@ a, a:visited { color: #000; text-decoration: underline; }
 img { max-width: 100%; }
 .shot { page-break-inside: avoid; margin-bottom: 10pt; }
 """
-import os
+
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 
 
@@ -49,8 +51,12 @@ def main() -> None:
     out = HERE / "report.html"
     out.write_text(f"<!doctype html><meta charset='utf-8'><style>{CSS}</style>{html}", encoding="utf-8")
     pdf = HERE / "report.pdf"
-    subprocess.run([CHROME, "--headless", "--disable-gpu", "--user-data-dir=" + __import__("tempfile").mkdtemp(), "--no-pdf-header-footer", f"--print-to-pdf={pdf}",
-                    out.as_uri()], check=True, capture_output=True)
+    profile = tempfile.mkdtemp()  # a fresh profile, so a Chrome that is already open cannot block the print
+    subprocess.run(
+        [CHROME, "--headless", "--disable-gpu", f"--user-data-dir={profile}", "--no-pdf-header-footer",
+         f"--print-to-pdf={pdf}", out.as_uri()],
+        check=True, capture_output=True,
+    )
     print(pdf, file=sys.stderr)
 
 
